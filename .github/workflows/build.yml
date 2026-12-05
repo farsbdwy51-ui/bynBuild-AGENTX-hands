@@ -1,0 +1,57 @@
+name: Build APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Scaffold Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --project-name agentx_hands .
+          rm -rf test
+      - name: Install accessibility service and patch manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          KOT=android/app/src/main/kotlin/com/example/agentx_hands
+          find android -name 'MainActivity.kt' -delete
+          mkdir -p "$KOT" android/app/src/main/res/xml android/app/src/main/res/values
+          cp overlay/MainActivity.kt "$KOT/MainActivity.kt"
+          cp overlay/AgentAccessibilityService.kt "$KOT/AgentAccessibilityService.kt"
+          cp overlay/accessibility_service_config.xml android/app/src/main/res/xml/accessibility_service_config.xml
+          cp overlay/strings.xml android/app/src/main/res/values/strings.xml
+          python3 tools/patch_manifest.py
+      - name: Get packages
+        run: flutter pub get
+      - name: Build release APK
+        run: flutter build apk --release
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentx-hands-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+      - name: Publish release asset
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "hands-${{ github.run_number }}" \
+            "build/app/outputs/flutter-apk/app-release.apk#AGENTX-Hands.apk" \
+            --title "AGENTX Hands build ${{ github.run_number }}" \
+            --notes "نسخة أندرويد من AGENTX Hands: وكيل يتحكم في الموبايل بالأوامر عن طريق خدمة الوصول."

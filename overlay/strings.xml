@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">بتسمح لتطبيق AGENTX Hands إنه يقرأ الشاشة وينفّذ أوامرك (دوس، كتابة، تمرير، فتح تطبيقات). التطبيق مش بيشتغل من غير التفعيل ده.</string>
+</resources>
