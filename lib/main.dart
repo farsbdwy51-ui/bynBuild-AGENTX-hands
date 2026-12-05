@@ -278,10 +278,19 @@ tap (index), type (index + text), swipe (direction: up/down/left/right), scroll 
     return res ?? false;
   }
 
-  bool _blockedScreen(String screen) {
-    final lower = screen.toLowerCase();
+  String _pkgOf(String screenJson) {
+    try {
+      final map = jsonDecode(screenJson) as Map<String, dynamic>;
+      return (map['package'] ?? '').toString().toLowerCase();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  bool _blockedPackage(String pkg) {
+    if (pkg.isEmpty) return false;
     for (final word in blockedWords) {
-      if (lower.contains(word)) return true;
+      if (pkg.contains(word.replaceAll(' ', ''))) return true;
     }
     return false;
   }
@@ -312,8 +321,8 @@ tap (index), type (index + text), swipe (direction: up/down/left/right), scroll 
           break;
         }
         final screen = await _screen();
-        if (_blockedScreen(screen)) {
-          _add('الشاشة دي فيها بنك أو دفع. وقفت.', error: true);
+        if (_blockedPackage(_pkgOf(screen))) {
+          _add('التطبيق اللي قدامي بنك أو دفع. وقفت.', error: true);
           break;
         }
         final decision = await _ask(command, screen, history, step);
